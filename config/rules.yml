@@ -1,0 +1,54 @@
+# 自定义代码审查规则配置
+# 规则在 LLM 审查之前执行，用于快速发现常见问题
+
+rules:
+  - id: SEC001
+    severity: CRITICAL
+    title: 检测硬编码密钥/密码
+    description: 代码中不应包含硬编码的 API 密钥、密码或令牌。
+    pattern: (?:api[_-]?key|secret|password|token|credential)\s*[:=]\s*['"][A-Za-z0-9_\-/=+]{16,}['"]
+    message: 检测到疑似硬编码凭据，请使用环境变量或密钥管理服务。
+
+  - id: SEC002
+    severity: CRITICAL
+    title: SQL 注入风险
+    description: 检测字符串拼接构造 SQL 查询的模式。
+    pattern: (?:execute|query|raw|exec)\s*\(?\s*(?:f['\"]|['\"]\s*\+\s*|%[Ss]|\.format)
+    file_pattern: \.py$|\.sql$
+    message: 检测到潜在的 SQL 注入风险，请使用参数化查询或 ORM。
+
+  - id: SEC003
+    severity: CRITICAL
+    title: eval/exec 使用
+    description: eval 和 exec 会执行任意代码，存在严重安全风险。
+    pattern: \b(?:eval|exec)\s*\(
+    message: 请避免使用 eval/exec，考虑使用 ast.literal_eval 等安全替代方案。
+
+  - id: PERF001
+    severity: WARNING
+    title: 不必要的列表推导
+    description: 在仅迭代场景中，生成器表达式比列表推导更省内存。
+    pattern: (?:sum|any|all|max|min)\s*\(\[
+    message: 建议移除方括号，使用生成器表达式以提高性能。
+
+  - id: PERF002
+    severity: INFO
+    title: 循环内重复调用
+    description: 循环内重复调用不变函数应提取到循环外。
+    pattern: for\s+\w+\s+in\s+\w+\s*:[\s\S]{0,200}\.(?:len|range|getattr)\(
+    message: 建议将不变计算提取到循环外部。
+
+  - id: STY001
+    severity: INFO
+    title: 调试代码残留
+    description: 检测是否遗留了调试打印或 TODO。
+    pattern: \b(?:print|console\.log|debug|TODO|FIXME|HACK|XXX)\b
+    message: 请移除调试代码或确认 TODO 项的跟踪状态。
+
+  - id: STY002
+    severity: WARNING
+    title: 过长的函数/方法
+    description: 函数行数过长可能表示职责过多，建议拆分。
+    pattern: ^def\s+\w+
+    file_pattern: \.py$
+    message: 检测到函数定义，请关注函数体长度（建议不超过 50 行）。
